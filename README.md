@@ -40,6 +40,8 @@ There isn't one. The settings for each code bin are in the block's sidebar in th
 
 * Allow visitors to edit the code
 * Preview height
+* Panel shown first: the code panel visitors see before they switch tabs, or the first panel containing code
+* Output shown first: whether the preview or the console is open to begin with
 
 ### Are visitors' changes saved?
 

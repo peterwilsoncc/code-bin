@@ -263,6 +263,66 @@ test.describe( 'Code Bin editor', () => {
 		await expect( getConsole( siteBlock ) ).toHaveCSS( 'height', '480px' );
 	} );
 
+	test( 'sets the panel and output shown first', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		const block = await createCodeBinInEditor( admin, editor );
+
+		// Assert the defaults before editing, which moves between the tabs.
+		await expect(
+			block.getByRole( 'tab', { name: /^HTML/ } ),
+			'HTML is shown first by default.'
+		).toHaveAttribute( 'aria-selected', 'true' );
+		await expect(
+			block.getByRole( 'tab', { name: 'Result' } ),
+			'The result is shown first by default.'
+		).toHaveAttribute( 'aria-selected', 'true' );
+
+		await editPanel( block, 'HTML', '<p>Hello</p>' );
+		await editPanel( block, 'CSS', 'p { color: red; }' );
+
+		await editor.selectBlocks( block );
+		await editor.openDocumentSettingsSidebar();
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings.getByRole( 'tab', { name: 'Block' } ).click();
+
+		await settings
+			.getByRole( 'combobox', { name: 'Panel shown first' } )
+			.selectOption( 'css' );
+		await settings
+			.getByRole( 'combobox', { name: 'Output shown first' } )
+			.selectOption( 'console' );
+
+		await expect(
+			block.getByRole( 'tab', { name: /^CSS/ } ),
+			'The editor follows the chosen panel.'
+		).toHaveAttribute( 'aria-selected', 'true' );
+		await expect(
+			block.getByRole( 'tab', { name: /^Console/ } ),
+			'The editor follows the chosen output.'
+		).toHaveAttribute( 'aria-selected', 'true' );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?post_type=code_bin&p=${ postId }` );
+
+		const siteBlock = getBlock( page );
+		await expect(
+			siteBlock.getByRole( 'tab', { name: 'CSS' } )
+		).toHaveAttribute( 'aria-selected', 'true' );
+		await expect(
+			siteBlock.getByRole( 'tab', { name: /^Console/ } )
+		).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( getConsole( siteBlock ) ).toBeVisible();
+		await expect(
+			siteBlock.locator( 'iframe.code-bin__preview' ),
+			'The result is behind its tab.'
+		).toBeHidden();
+	} );
+
 	test.describe( 'generated anchor', () => {
 		test( 'is kept when saved and used on the site and in feeds', async ( {
 			admin,

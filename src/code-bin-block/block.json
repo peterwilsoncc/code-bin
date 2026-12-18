@@ -35,6 +35,14 @@
 			"type": "number",
 			"default": 300
 		},
+		"defaultPanel": {
+			"type": "string",
+			"default": "auto"
+		},
+		"defaultOutput": {
+			"type": "string",
+			"default": "result"
+		},
 		"codeId": {
 			"type": "string"
 		},
