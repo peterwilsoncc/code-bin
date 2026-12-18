@@ -303,7 +303,10 @@ class Test_Render extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test the first panel containing code is shown.
+	 * Test which code panel is shown first.
+	 *
+	 * Without the defaultPanel attribute, as blocks were saved before the
+	 * setting existed, the first panel containing code is shown.
 	 *
 	 * @dataProvider data_active_panel
 	 *
@@ -360,6 +363,90 @@ class Test_Render extends WP_UnitTestCase {
 				),
 				'css',
 			),
+			'chosen panel'             => array(
+				array(
+					'html'         => '<p>Hi</p>',
+					'css'          => 'p {}',
+					'javascript'   => 'x();',
+					'defaultPanel' => 'javascript',
+				),
+				'javascript',
+			),
+			'chosen panel is empty'    => array(
+				array(
+					'css'          => 'p {}',
+					'defaultPanel' => 'html',
+				),
+				'html',
+			),
+			'explicit auto'            => array(
+				array(
+					'css'          => 'p {}',
+					'defaultPanel' => 'auto',
+				),
+				'css',
+			),
+			'unknown panel'            => array(
+				array(
+					'css'          => 'p {}',
+					'defaultPanel' => 'nonsense',
+				),
+				'css',
+			),
+		);
+	}
+
+	/**
+	 * Test whether the result or the console is shown first.
+	 *
+	 * Without the defaultOutput attribute, as blocks were saved before the
+	 * setting existed, the result is shown.
+	 *
+	 * @dataProvider data_active_output
+	 *
+	 * @param array  $attributes Block attributes.
+	 * @param string $expected   Expected active output, result or console.
+	 */
+	public function test_active_output( $attributes, $expected ) {
+		$html = $this->render( $attributes );
+
+		foreach ( array( 'result', 'console' ) as $output ) {
+			$is_active = $output === $expected;
+
+			$this->assertSame(
+				$is_active ? 'true' : 'false',
+				$this->get_tab_selected( $html, $output ),
+				"The {$output} tab's selected state is incorrect."
+			);
+			$this->assertSame(
+				$is_active ? null : true,
+				$this->get_output_hidden( $html, $output ),
+				"The {$output} panel's hidden state is incorrect."
+			);
+		}
+	}
+
+	/**
+	 * Data provider for test_active_output.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_active_output() {
+		$code = array( 'html' => '<p>Hi</p>' );
+
+		return array(
+			'no attribute'    => array( $code, 'result' ),
+			'result'          => array( array_merge( $code, array( 'defaultOutput' => 'result' ) ), 'result' ),
+			'console'         => array( array_merge( $code, array( 'defaultOutput' => 'console' ) ), 'console' ),
+			'unknown output'  => array( array_merge( $code, array( 'defaultOutput' => 'nonsense' ) ), 'result' ),
+			'console with js' => array(
+				array(
+					'html'          => '<p>Hi</p>',
+					'javascript'    => 'x();',
+					'defaultOutput' => 'console',
+				),
+				'console',
+			),
 		);
 	}
 
@@ -378,6 +465,23 @@ class Test_Render extends WP_UnitTestCase {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Get the hidden attribute of an output panel.
+	 *
+	 * @param string $html   Rendered block.
+	 * @param string $output Output name, result or console.
+	 * @return true|null True if hidden, null if not.
+	 */
+	private function get_output_hidden( $html, $output ) {
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( array( 'class_name' => 'code-bin__output' ) ) ) {
+			if ( str_ends_with( (string) $processor->get_attribute( 'id' ), "-panel-{$output}" ) ) {
+				return $processor->get_attribute( 'hidden' );
+			}
+		}
+		$this->fail( "The {$output} panel was not found." );
 	}
 
 	/**

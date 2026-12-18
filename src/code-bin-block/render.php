@@ -54,14 +54,28 @@ if ( '' !== trim( $code['css'] ) ) {
 }
 $srcdoc .= '</head><body>' . $code['html'] . '</body></html>';
 
-// Show the first panel containing code.
-$active_panel = 'html';
-foreach ( $panels as $panel => $label ) {
-	if ( '' !== trim( $code[ $panel ] ) ) {
-		$active_panel = $panel;
-		break;
+/*
+ * Show the panel chosen in the editor, falling back to the first panel
+ * containing code. An unknown value, including the default "auto", falls
+ * back the same way, so blocks saved before the setting existed are
+ * unaffected.
+ */
+$default_panel = isset( $attributes['defaultPanel'] ) ? (string) $attributes['defaultPanel'] : 'auto';
+
+if ( isset( $panels[ $default_panel ] ) ) {
+	$active_panel = $default_panel;
+} else {
+	$active_panel = 'html';
+	foreach ( $panels as $panel => $label ) {
+		if ( '' !== trim( $code[ $panel ] ) ) {
+			$active_panel = $panel;
+			break;
+		}
 	}
 }
+
+// Show the result or the console first, as chosen in the editor.
+$active_output = ( isset( $attributes['defaultOutput'] ) && 'console' === $attributes['defaultOutput'] ) ? 'console' : 'result';
 
 $id_prefix = wp_unique_id( 'code-bin-' );
 
@@ -127,8 +141,8 @@ $wrapper_attributes = get_block_wrapper_attributes( $extra_attributes );
 					class="code-bin__tab"
 					id="<?php echo esc_attr( "{$id_prefix}-tab-result" ); ?>"
 					aria-controls="<?php echo esc_attr( "{$id_prefix}-panel-result" ); ?>"
-					aria-selected="true"
-					tabindex="0"
+					aria-selected="<?php echo 'result' === $active_output ? 'true' : 'false'; ?>"
+					tabindex="<?php echo 'result' === $active_output ? '0' : '-1'; ?>"
 				><?php esc_html_e( 'Result', 'code-bin' ); ?></button>
 				<button
 					type="button"
@@ -136,8 +150,8 @@ $wrapper_attributes = get_block_wrapper_attributes( $extra_attributes );
 					class="code-bin__tab"
 					id="<?php echo esc_attr( "{$id_prefix}-tab-console" ); ?>"
 					aria-controls="<?php echo esc_attr( "{$id_prefix}-panel-console" ); ?>"
-					aria-selected="false"
-					tabindex="-1"
+					aria-selected="<?php echo 'console' === $active_output ? 'true' : 'false'; ?>"
+					tabindex="<?php echo 'console' === $active_output ? '0' : '-1'; ?>"
 				><?php esc_html_e( 'Console', 'code-bin' ); ?> <span class="code-bin__count" hidden></span></button>
 			</div>
 		</div>
@@ -147,6 +161,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $extra_attributes );
 			role="tabpanel"
 			id="<?php echo esc_attr( "{$id_prefix}-panel-result" ); ?>"
 			aria-labelledby="<?php echo esc_attr( "{$id_prefix}-tab-result" ); ?>"
+			<?php echo 'result' === $active_output ? '' : 'hidden'; ?>
 		>
 			<iframe
 				class="code-bin__preview"
@@ -161,7 +176,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $extra_attributes );
 			role="tabpanel"
 			id="<?php echo esc_attr( "{$id_prefix}-panel-console" ); ?>"
 			aria-labelledby="<?php echo esc_attr( "{$id_prefix}-tab-console" ); ?>"
-			hidden
+			<?php echo 'console' === $active_output ? '' : 'hidden'; ?>
 		>
 			<div
 				class="code-bin__console"

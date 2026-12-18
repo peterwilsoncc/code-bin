@@ -2,7 +2,7 @@
 Contributors: peterwilsoncc
 Tags: code, html, css, javascript, block
 Tested up to: 7.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: MIT
 License URI: https://github.com/peterwilsoncc/code-bin/blob/main/LICENSE
 ---
@@ -40,6 +40,8 @@ There isn't one. The settings for each code bin are in the block's sidebar in th
 
 * Allow visitors to edit the code
 * Preview height
+* Panel shown first: the code panel visitors see before they switch tabs, or the first panel containing code
+* Output shown first: whether the preview or the console is open to begin with
 
 ### Are visitors' changes saved?
 
@@ -154,6 +156,11 @@ The plugin code is licensed under the [MIT License](https://github.com/peterwils
 The bundled [microlighter](https://github.com/davatron5000/microlighter), [Acorn](https://github.com/acornjs/acorn) and [acorn-walk](https://github.com/acornjs/acorn/tree/master/acorn-walk) libraries are also licensed under the MIT License.
 
 ## Changelog
+
+### 1.6.0
+
+* Feature: Allow editors to chose which panels to show on the front end.
+* Fix: Show first code panel containing code by default.
 
 ### 1.5.0
 

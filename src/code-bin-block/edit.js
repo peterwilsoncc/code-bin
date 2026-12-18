@@ -7,6 +7,7 @@ import {
 	Button,
 	PanelBody,
 	RangeControl,
+	SelectControl,
 	TabPanel,
 	ToggleControl,
 	VisuallyHidden,
@@ -192,10 +193,39 @@ function onBlockKeyDown( event ) {
 	onCodeTabKeyDown( event );
 }
 
+/**
+ * Options for the panel shown first on the front end.
+ *
+ * "auto" keeps the original behaviour: the first panel containing code.
+ */
+const DEFAULT_PANEL_OPTIONS = [
+	{ value: 'auto', label: __( 'First panel with code', 'code-bin' ) },
+	...PANELS.map( ( panel ) => ( {
+		value: panel.name,
+		label: panel.title,
+	} ) ),
+];
+
 const OUTPUT_TABS = [
 	{ name: 'result', title: __( 'Result', 'code-bin' ) },
 	{ name: 'console', title: __( 'Console', 'code-bin' ) },
 ];
+
+/**
+ * Code panel to open first, matching the server's choice in render.php.
+ *
+ * @param {string} defaultPanel Panel chosen in the inspector, or "auto".
+ * @param {Code}   code         Code panels.
+ * @return {string} Panel name.
+ */
+function getInitialPanel( defaultPanel, code ) {
+	if ( PANELS.some( ( panel ) => panel.name === defaultPanel ) ) {
+		return defaultPanel;
+	}
+
+	const withCode = PANELS.find( ( panel ) => code[ panel.name ]?.trim() );
+	return withCode ? withCode.name : 'html';
+}
 
 /**
  * Live preview of the code with a tab for the JavaScript console.
@@ -203,19 +233,20 @@ const OUTPUT_TABS = [
  * The tabs are hand rolled rather than using TabPanel, which unmounts inactive
  * tabs: the iframe must stay mounted to keep running.
  *
- * @param {Object} props        Props.
- * @param {Code}   props.code   Code panels.
- * @param {number} props.height Preview height.
+ * @param {Object} props               Props.
+ * @param {Code}   props.code          Code panels.
+ * @param {number} props.height        Preview height.
+ * @param {string} props.defaultOutput Output tab to show first, "result" or "console".
  * @return {Element} Preview.
  */
-function Preview( { code, height } ) {
+function Preview( { code, height, defaultOutput } ) {
 	const iframeRef = useRef();
 	const previewRef = useRef();
 	const tabRefs = useRef( {} );
 	const codeRef = useRef( code );
 	const [ status, setStatus ] = useState( { state: 'ok' } );
 	const [ entries, setEntries ] = useState( [] );
-	const [ activeTab, setActiveTab ] = useState( 'result' );
+	const [ activeTab, setActiveTab ] = useState( defaultOutput );
 	const instanceId = useInstanceId( Preview, 'code-bin-output' );
 
 	codeRef.current = code;
@@ -240,6 +271,9 @@ function Preview( { code, height } ) {
 	useEffect( () => {
 		previewRef.current?.update( code );
 	}, [ code.html, code.css, code.javascript ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Follow the setting so changing it in the inspector shows the result.
+	useEffect( () => setActiveTab( defaultOutput ), [ defaultOutput ] );
 
 	const message = describeStatus( status );
 	const hasErrors = entries.some( ( entry ) => entry.level === 'error' );
@@ -377,7 +411,8 @@ export default function Edit( {
 	name,
 	context,
 } ) {
-	const { editable, previewHeight, anchor } = attributes;
+	const { editable, previewHeight, defaultPanel, defaultOutput, anchor } =
+		attributes;
 
 	useGeneratedAnchor( { clientId, name, anchor, setAttributes } );
 
@@ -426,6 +461,37 @@ export default function Edit( {
 						max={ 1200 }
 						step={ 10 }
 					/>
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Panel shown first', 'code-bin' ) }
+						help={ __(
+							'The code panel visitors see before they switch tabs.',
+							'code-bin'
+						) }
+						value={ defaultPanel }
+						options={ DEFAULT_PANEL_OPTIONS }
+						onChange={ ( value ) =>
+							setAttributes( { defaultPanel: value } )
+						}
+					/>
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Output shown first', 'code-bin' ) }
+						help={ __(
+							'Whether the preview or the console is open to begin with.',
+							'code-bin'
+						) }
+						value={ defaultOutput }
+						options={ OUTPUT_TABS.map( ( tab ) => ( {
+							value: tab.name,
+							label: tab.title,
+						} ) ) }
+						onChange={ ( value ) =>
+							setAttributes( { defaultOutput: value } )
+						}
+					/>
 				</PanelBody>
 			</InspectorControls>
 			<div
@@ -435,8 +501,10 @@ export default function Edit( {
 				} ) }
 			>
 				<TabPanel
+					key={ defaultPanel }
 					className="code-bin__tabs"
 					activeClass="is-active"
+					initialTabName={ getInitialPanel( defaultPanel, code ) }
 					tabs={ PANELS.map( ( panel ) => ( {
 						name: panel.name,
 						title: (
@@ -468,6 +536,7 @@ export default function Edit( {
 				<Preview
 					code={ { html, css, javascript } }
 					height={ previewHeight }
+					defaultOutput={ defaultOutput }
 				/>
 			</div>
 		</>
